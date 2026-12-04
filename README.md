@@ -1,5 +1,13 @@
 # @tabnas/jsonl
 
+<!-- tabnas-badges -->
+[![npm](https://tabnas.github.io/status/badges/jsonl-npm.svg)](https://www.npmjs.com/package/@tabnas/jsonl)
+[![CI](https://github.com/tabnas/jsonl/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/jsonl/actions/workflows/ci.yml)
+[![go](https://tabnas.github.io/status/badges/jsonl-go.svg)](https://pkg.go.dev/github.com/tabnas/jsonl/go)
+[![crates.io](https://tabnas.github.io/status/badges/jsonl-crate.svg)](https://crates.io/crates/tabnas-jsonl)
+[![tabnas standard](https://tabnas.github.io/status/badges/jsonl-standard.svg)](https://tabnas.github.io/status/)
+<!-- /tabnas-badges -->
+
 A **JSON Lines** grammar plugin for the
 [tabnas](https://github.com/tabnas/parser) parsing engine.
 
