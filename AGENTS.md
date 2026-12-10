@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 `@tabnas/jsonl` is a **grammar plugin** that parses
@@ -111,7 +135,7 @@ long before that.
 |---|---|
 | [`ts/`](ts/) | **Canonical** TypeScript implementation — the `@tabnas/jsonl` npm package. Plugin in `src/jsonl.ts`. Peer-depends on `@tabnas/json` and `@tabnas/parser`. |
 | [`go/`](go/) | Go port — `github.com/tabnas/jsonl/go` (`const VERSION` in `go/jsonl.go`). Plugin `Jsonl` plus `Make` / `Parse` helpers. |
-| [`rs/`](rs/) | Rust port — the `tabnas-jsonl` crate (library `tabnas_jsonl`, `pub const VERSION` in `rs/src/lib.rs`). Plugin `jsonl` plus `make` / `parse`. Depends on the `tabnas` and `tabnas-json` crates by **path** (sibling checkouts of `parser` and `json`), and on `tabnas-support` for the fixtures. Library only. See [`rs/AGENTS.md`](rs/AGENTS.md). |
+| [`rs/`](rs/) | Rust port — the `tabnas-jsonl` crate (library `tabnas_jsonl`, `pub const VERSION` in `rs/src/lib.rs`). Plugin `jsonl` plus `make` / `parse`. Depends on the `tabnas` (package `tabnas-parser`) and `tabnas-json` crates, and on `tabnas-support` for the fixtures, each a crates.io release. Library only. See [`rs/AGENTS.md`](rs/AGENTS.md). |
 | [`alchemy/render.alc`](alchemy/render.alc) | **JSON Lines' render**, an [alchemy](https://github.com/tabnas/alchemy) library whose entry point `jsonl-render` writes a tree's events as JSON Lines, one element of the root array per line, and a number that is not finite as `null`. The manifest's `translate` object names it and says that the root it needs is an array (`root`), and every runtime embeds it (in Rust `render_text()`, with the manifest as `manifest_text()`); see the paragraph below the table. |
 | [`test/spec/`](test/spec/) | Shared `.tsv` conformance fixtures. **Every** runner auto-discovers and runs every file here, so adding one covers TypeScript, Go and Rust together. See [`test/AGENTS.md`](test/AGENTS.md). |
 | [`ts/test/`](ts/test/) | TS tests (`.ts`, compiled to `dist-test/`): `jsonl.test.ts` (API, errors, layering, scale), `parity.test.ts` (the shared fixtures), `reader.test.ts` (a parse from a reader, below), `debug-model.test.ts` (grammar introspection via `@tabnas/debug`), `doc-examples.test.ts` (runs `// =>` assertions in the docs), `version.test.ts`. |
@@ -297,19 +321,23 @@ All three from the repo root via the [`Makefile`](Makefile): `make build`,
 injects `V` into the `const VERSION` in `go/jsonl.go`, commits and tags
 `go/vX.Y.Z`; `make publish-ts` publishes the npm package.
 
-In an isolated checkout the `@tabnas/*` dev dependencies resolve from the
-npm registry. There is no corpus to download and no generated file to
-build, so a clone is ready after `npm install`.
+The `@tabnas/*` dev dependencies resolve from the npm registry. There is
+no corpus to download and no generated file to build, so a clone is ready
+after `npm install`.
 
-The Rust crate has no registry to fall back on here: `rs/Cargo.toml`
-declares `tabnas = { package = "tabnas-parser", path = "../../parser/rs" }`,
-`tabnas-json = { path = "../../json/rs" }` and, as a dev-dependency,
-`tabnas-support = { path = "../../support/rs" }`. All three are on
-crates.io, but the committed manifest names them by path alone, so clone
-`tabnas/parser`, `tabnas/json` and `tabnas/support` as siblings of this
-repo before running cargo. `rs/Cargo.lock` is committed; `ci/rust/run.sh`
-checks it by diffing rather than with `--locked`, exempting the three
-sibling crates' versions, which legitimately move with their checkouts.
+The Rust crate takes its dependencies from crates.io too: `rs/Cargo.toml`
+declares `tabnas = { package = "tabnas-parser", version = "X.Y.Z" }`,
+`tabnas-json = "X.Y.Z"` and, as a dev-dependency,
+`tabnas-support = { version = "X.Y.Z", features = ["serde_json"] }`,
+each a crates.io requirement at its latest release. `rs/Cargo.lock` is
+committed and records each one's registry source and checksum, and
+`ci/rust/run.sh` runs every cargo command `--locked`, so moving a
+dependency to a newer release is a commit of `rs/Cargo.toml` and
+`rs/Cargo.lock` together. No checkout beside this repo is read, in any
+runtime or in CI: a sibling linked for local work (admin's `make link`)
+is never committed. Until 10 December 2026 the manifest took all three
+crates by path from sibling checkouts, which the maintainer ruled wrong
+that day.
 
 ## Verify your work
 
@@ -324,7 +352,7 @@ Narrower, when iterating:
 ```bash
 (cd ts && npm test)                    # `pretest` builds first, then runs dist-test/
 (cd go && go test ./...)               # unit tests + the shared spec fixtures
-(cd rs && cargo test --all-targets)    # the same, on the sibling engine
+(cd rs && cargo test --all-targets)    # the same, on the published engine
 ```
 
 Each line is a subshell. `npm test` compiles first — its `pretest` runs
@@ -390,12 +418,12 @@ The steps, in order:
    and nothing more: the crate itself ships with the step-5 dispatch.
    Once the Go tag is on the remote, `release.yml`'s `crates` job hands
    it to `crates-release.yml`, which publishes `rs/` from that tag to
-   crates.io over OIDC trusted publishing. It first rewrites the path
-   dependencies on the engine and json into requirements on their newest
-   crates.io versions and drops the path-only `tabnas-support`
-   dev-dependency, so `cargo publish` verify-builds against what a
-   consumer gets. It skips a version crates.io already has, and a failed
-   crates job blocks and unpublishes nothing: re-run that job to repair it.
+   crates.io over OIDC trusted publishing. The committed manifest
+   already names the engine, json and `tabnas-support` by their
+   crates.io versions, so it publishes as committed, and `cargo publish`
+   verify-builds against what a consumer gets. It skips a version
+   crates.io already has, and a failed crates job blocks and unpublishes
+   nothing: re-run that job to repair it.
 2. Verify against the **published** dependencies rather than your checkout.
    The release runner installs fresh from the registry; a working tree
    usually does not, so reproduce that before believing anything:
@@ -411,10 +439,11 @@ The steps, in order:
    ```
 
    **Removing the lockfile is not enough on its own.** It does not touch
-   `node_modules`, and the sibling symlinks that make local development work
-   (`ts/node_modules/@tabnas/…` pointing at a checkout) survive it — the
-   suite then passes against unreleased code while appearing to verify the
-   published one. Reinstalling is the part that matters.
+   `node_modules`, and a sibling linked for local work
+   (`ts/node_modules/@tabnas/…` pointing at a checkout, admin's
+   `make link`) survives it — the suite then passes against unreleased
+   code while appearing to verify the published one. Reinstalling is the
+   part that matters.
 
    A clean install covers the doc examples too.
    `ts/test/doc-examples.test.*` resolves a doc example's `require` through

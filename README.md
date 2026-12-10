@@ -262,8 +262,8 @@ Object.getPrototypeOf(parse('{"a":1}')[0])   // => null
 All three runtimes are held to the same behaviour by the shared
 [`test/spec/*.tsv`](test/spec/) fixtures, which each side discovers and
 runs automatically. The Rust crate is a library on the engine and
-`tabnas-json`, both on crates.io. This repository's own manifest takes
-them by path from sibling checkouts.
+`tabnas-json`, both on crates.io, and this repository's own manifest
+takes them from there too.
 
 ## Documentation
 

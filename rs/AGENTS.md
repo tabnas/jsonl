@@ -19,16 +19,14 @@ replace). This file only covers what is specific to this crate.
 | `tests/common/mod.rs` | the JSON normaliser the in-language cases compare through |
 | `README.md` | the crate front page; follows `../docs/STYLE-GUIDE.md` even though it is not in the gated list |
 
-## Three crates by path
+## Three crates from crates.io
 
-`Cargo.toml` takes `tabnas` (`../../parser/rs`), `tabnas-json`
-(`../../json/rs`) and, as a dev-dependency, `tabnas-support`
-(`../../support/rs`, feature `serde_json`). All three are on crates.io,
-but this manifest names them by path alone. Clone all three as siblings
-before running cargo, and expect `Cargo.lock` to move
-whenever one of them bumps its version: `../ci/rust/run.sh` exempts
-exactly those three entries when it diffs the lock, and asserts
-everything else.
+`Cargo.toml` takes `tabnas` (the crates.io package `tabnas-parser`),
+`tabnas-json` and, as a dev-dependency, `tabnas-support` (feature
+`serde_json`), each at a published version. `Cargo.lock` records each
+one's registry source and checksum, and `../ci/rust/run.sh` runs every
+cargo command `--locked`, so the lock moves only when a commit moves it,
+with `Cargo.toml`. No checkout beside this repository is read.
 
 ## The grammar travels as two documents
 
@@ -120,10 +118,10 @@ call.
 
 `make test-rs` from the repository root is the fast loop.
 `ci/rust/run.sh` is the full gate and is what CI would run: it adds
-`cargo fmt --check`, a build, doctests, clippy at `-D warnings`, the
-lockfile check and the MSRV pin (`rust-version = "1.85"`). Use
-`CARGO_TERM_COLOR=never` in scripts and do not run two cargo commands
-at once against the shared target directory.
+`cargo fmt --check`, a build, doctests, clippy at `-D warnings`,
+`--locked` on every command and the MSRV pin (`rust-version = "1.85"`).
+Use `CARGO_TERM_COLOR=never` in scripts and do not run two cargo
+commands at once against the shared target directory.
 
 ## The README is doctested
 

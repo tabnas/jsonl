@@ -104,10 +104,8 @@ to its dependents, so `tabnas-jsonl` alone does not put `tabnas` or
 `tabnas_json` in your extern prelude, and the composition example above
 would not resolve. Only `JsonlError` is re-exported.
 
-In this repository the engine and `tabnas-json` are taken by path from
-sibling checkouts instead, so clone `https://github.com/tabnas/parser` and
-`https://github.com/tabnas/json` next to it. The release workflow swaps
-those paths for crates.io versions when it publishes this crate.
+This repository's own `Cargo.toml` names the engine and `tabnas-json`
+the same way, as `tabnas-parser` and `tabnas-json` on crates.io.
 
 ## Differences from the canonical TypeScript
 
@@ -138,16 +136,15 @@ All deliberate:
 
 ## Build and test
 
-The engine, the JSON grammar and the fixture runner are path dependencies
-on sibling checkouts (`../../parser/rs`, `../../json/rs` and
-`../../support/rs`), so there is nothing to fetch:
+Every dependency comes from crates.io, at the version `Cargo.lock`
+records, and cargo fetches each on the first build:
 
 ```bash
 cargo test --all-targets
 ```
 
 Or, from the repository root, `make test-rs`. For what CI would say,
-including formatting, doctests and the lockfile check, run
+including formatting, doctests and `--locked` on every command, run
 `ci/rust/run.sh`.
 
 The suite runs the shared `../test/spec/*.tsv` conformance fixtures, the

@@ -45,9 +45,9 @@ the live file.
   `.github/workflows/rust.yml` calls it and you can run it too;
   `make test-rs` stays the fast inner loop.
 
-  The workflow clones the siblings `tabnas/parser`, `tabnas/json`, and
-  `tabnas/support` itself, because `rs/Cargo.toml` takes all three as
-  path dependencies. That is also why the gate does **not** pass
-  `--locked`: the lock records each sibling by version, so once any of
-  them bumps, `--locked` would fail every pull request here, including
-  ones touching no Rust. See the comment in `ci/rust/run.sh`.
+  Every crate comes from crates.io at the version `rs/Cargo.lock`
+  records, and the workflow clones no other repository, so the gate
+  passes `--locked` to every cargo command that resolves: a lock that no
+  longer matches `rs/Cargo.toml` fails it. Until 10 December 2026 the
+  workflow cloned `tabnas/parser`, `tabnas/json` and `tabnas/support`
+  beside the checkout, for a manifest that took all three by path.
