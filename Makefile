@@ -2,8 +2,9 @@
 # implementations. ts/ is canonical; go/ and rs/ track it.
 #
 # There is no generated file and no corpus to download: a clone is ready
-# to build after `npm install` (ts) / module download (go) / a sibling
-# checkout of parser, json and support (rs).
+# to build after `npm install` (ts) / module download (go) / crate download
+# (rs). Every port builds against the published @tabnas releases (npm, the
+# Go proxy, crates.io), at the versions the manifests and lockfiles name.
 
 .PHONY: all build test clean build-ts build-go build-rs test-ts test-go test-rs \
         clean-ts clean-go clean-rs publish-ts publish-go version-rs tags-go reset \
